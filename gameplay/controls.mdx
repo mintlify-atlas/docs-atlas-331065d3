@@ -1,0 +1,38 @@
+---
+title: "Controls: how to move and jump in Heroes Aren't Heroes"
+description: "Use the left arrow, right arrow, and spacebar keys to control your character in Heroes Aren't Heroes. Mouse and touch are not supported."
+---
+
+Heroes Aren't Heroes uses three keyboard keys to control your character: the left arrow, the right arrow, and the spacebar. All input is handled through `keydown` event listeners, so you hold nothing down — each key press triggers a discrete action. No mouse input or on-screen buttons are used at any point during gameplay.
+
+## Key bindings
+
+| Key | Action | Details |
+|-----|--------|---------|
+| `←` Left Arrow | Move left | Shifts your character 50px to the left per press. Cannot go below `0px`. |
+| `→` Right Arrow | Move right | Shifts your character 50px to the right per press. Cannot exceed the `main` container width minus 230px. |
+| `Space` Spacebar | Jump | Launches your character upward. Only fires if you are currently on the ground. |
+
+## How movement works
+
+Each press of the left or right arrow key moves your character by exactly 50px along the horizontal axis. The game enforces hard boundaries at both edges of the screen: pressing left when you are already at `0px` keeps you in place, and pressing right when you are at the right boundary (`main` width − 230px`) does the same.
+
+## How jumping works
+
+Pressing the spacebar starts a jump animation only when `timerJump === null`, meaning you are standing on the ground. You cannot queue a second jump or double-jump while already airborne.
+
+<Steps>
+  <Step title="Jump begins">
+    Your character starts at the ground position (`top: 400px`) and moves upward by 12px per animation frame.
+  </Step>
+  <Step title="Peak reached">
+    When your character reaches `top: 120px`, the upward animation stops and the fall begins.
+  </Step>
+  <Step title="Landing">
+    Your character falls back down at 11px per frame until it returns to `top: 400px`. The jump lock (`timerJump`) clears on landing, allowing you to jump again.
+  </Step>
+</Steps>
+
+<Warning>
+Heroes Aren't Heroes does not support touch input. The game is unplayable on phones, tablets, or any touch-only device. You need a physical keyboard to play.
+</Warning>

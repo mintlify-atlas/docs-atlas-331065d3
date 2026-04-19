@@ -1,0 +1,169 @@
+---
+title: "JavaScript module reference for Heroes Aren't Heroes"
+description: "Reference for every JavaScript module in Heroes Aren't Heroes, covering their exported functions and the role each plays in the game loop."
+---
+
+Heroes Aren't Heroes splits all game logic across twelve JavaScript modules. Each module owns a single responsibility — a screen, a game mechanic, or a cross-cutting concern like audio. All cross-module imports are routed through the aggregator so that no two modules import each other directly.
+
+<AccordionGroup>
+
+  <Accordion title="js/index.js — Entry point">
+    The application entry point. It imports `clickAnywhere` from the aggregator and calls it immediately to mount the initial screen. It also declares and exports `timerStartContinue`, a shared state object that other modules use to manage the pulsing-text interval.
+
+    ```javascript
+    export { timerStartContinue };
+    ```
+
+    **Exports:** `timerStartContinue`
+  </Accordion>
+
+  <Accordion title="js/modules/agreggator.js — Central hub">
+    The aggregator is not a module with business logic — it is a re-export hub. Every module that depends on another module imports from `agreggator.js` instead of importing directly. This breaks the circular dependency chains that arise when screen modules call each other.
+
+    ```javascript
+    export { load_Choose_Character_Screen_Event }
+    export { pulseStartText, close_Pulse_Start_Text, load_Gameplay_Screen }
+    export { play_music, stop_music, play_Sound_Sprite, load_Choose_Character_Screen }
+    export { load_Home_Screen, close_Home_Screen, load_Gameplay_Screen_Event }
+    export { close_Choose_Character_Screen, characterImgSrc, collisionFunction }
+    export { alien_Start_Moving_Function, startMoving, checkPosition }
+    export { create_Cloud_Function, cloud_variables, startMovingScenarios }
+    export { gameplay_variables, timerStartContinue, load_Show_Score_Screen }
+    export { clickAnywhere, close_Gameplay_Screen, stop_Moving_Scenarios }
+    ```
+
+    **Exports:** everything from all other modules (see individual module sections for the originating exports).
+
+    <Note>
+      Always add new public exports here. If you add a function to any module and another module needs to call it, add it to `agreggator.js` — do not import the module file directly.
+    </Note>
+  </Accordion>
+
+  <Accordion title="js/modules/click anywhere.js — Initial screen">
+    Renders and manages the "Click Anywhere To Continue" screen that greets the player on first load. It pulses the prompt text using an opacity-toggling interval and registers a global click listener that fires `load_Home_Screen` when the player clicks.
+
+    `pulseStartText(text, waitingTime)` is reused by the home screen to animate its own "Press Start To Continue" prompt.
+
+    ```javascript
+    export { clickAnywhere, pulseStartText, close_Pulse_Start_Text }
+    ```
+
+    **Exports:** `clickAnywhere`, `pulseStartText`, `close_Pulse_Start_Text`
+  </Accordion>
+
+  <Accordion title="js/modules/start screen.js — Home / start screen">
+    Manages the home screen: plays a start SFX, starts the home-screen music playlist, applies entrance animations via `animate.css`, and pulses the "Press Start To Continue" text. When the player presses a key, it tears down the home screen with an exit animation and transitions to the character-select screen.
+
+    ```javascript
+    export { load_Home_Screen, close_Home_Screen, pulseStartText };
+    ```
+
+    **Exports:** `load_Home_Screen`, `close_Home_Screen`
+
+    <Note>
+      `start screen.js` also re-exports `pulseStartText` from `click anywhere.js` — this is an artifact of how the module was originally organized. The canonical export lives in `click anywhere.js`.
+    </Note>
+  </Accordion>
+
+  <Accordion title="js/modules/choose character screen.js — Character selection">
+    Displays the character selection grid and handles all interaction on that screen: hover aura animations, click-to-select, and key-to-confirm. When the player clicks a character portrait, `clicked_Icon_Event` saves the character image path to `characterImgSrc` and plays a character voice clip. Pressing any key then fires `load_Gameplay_Screen_Event`.
+
+    ```javascript
+    export { load_Choose_Character_Screen_Event, show_Aura_Event, disappear_Aura_Event }
+    export { clicked_Icon_Event, load_Choose_Character_Screen, close_Choose_Character_Screen, characterImgSrc };
+    ```
+
+    **Exports:** `load_Choose_Character_Screen_Event`, `load_Choose_Character_Screen`, `close_Choose_Character_Screen`, `characterImgSrc`, `show_Aura_Event`, `disappear_Aura_Event`, `clicked_Icon_Event`
+  </Accordion>
+
+  <Accordion title="js/modules/gameplay screen.js — Core game loop">
+    The heart of the game. `load_Gameplay_Screen` starts all active systems: the score timer (increments every 100 ms), alien movement, parallax scrolling, collision detection, and cloud spawning (one cloud every 1000 ms). It also registers the `keydown` listener that drives character movement (arrow keys) and jumping (spacebar).
+
+    `close_Gameplay_Screen` is the teardown function: it hides the game canvas, clears every interval, removes the keydown listener, and resets all positional state so the screen is clean for a replay.
+
+    ```javascript
+    export { load_Gameplay_Screen_Event, close_Gameplay_Screen, load_Gameplay_Screen, gameplay_variables }
+    ```
+
+    **Exports:** `load_Gameplay_Screen_Event`, `load_Gameplay_Screen`, `close_Gameplay_Screen`, `gameplay_variables`
+  </Accordion>
+
+  <Accordion title="js/modules/alien.js — Alien movement">
+    Controls the alien obstacle that moves back and forth across the screen. `alien_Start_Moving_Function` launches a 1 ms interval that drives the alien left or right, reversing direction when it reaches the screen edges. `getSpeed` applies score-based speed tiers: the alien accelerates at score milestones of 100, 200, 300, 400, 500, and 1000. Jump speed (`gameplay_variables.jumpSpeed`) tightens in tandem at higher tiers.
+
+    ```javascript
+    export { alien_Start_Moving_Function, getSpeed, startMoving }
+    ```
+
+    **Exports:** `alien_Start_Moving_Function`, `getSpeed`, `startMoving`
+  </Accordion>
+
+  <Accordion title="js/modules/clouds.js — Cloud obstacles">
+    Creates cloud obstacles that slide in from the right side of the screen. `create_Cloud_Function` checks whether a cloud already exists (`cloud_variables.existCloud`) before spawning a new one; at most one cloud is on screen at a time. Each cloud is given a random vertical position from a fixed set of heights (`[70, 100, 120, 50, 65, 80]` px). Once spawned, a 10 ms interval moves it left at 3 px per tick until it exits the left edge, at which point it is removed from the DOM.
+
+    ```javascript
+    export { cloud_variables, create_Cloud_Function }
+    ```
+
+    **Exports:** `create_Cloud_Function`, `cloud_variables`
+  </Accordion>
+
+  <Accordion title="js/modules/collitions.js — Collision detection">
+    Runs hitbox-based collision detection on a 1 ms interval. `watchPosition` reads the computed CSS positions of the character, alien, and cloud hitboxes each tick and calculates overlaps. On an alien collision (character is at ground level and horizontally overlaps the alien), it plays `Smash v2 SFX.mp3` and ends the game. On a cloud collision (character overlaps the cloud both horizontally and vertically), it plays `Electricity SFX.mp3` and ends the game. Both paths call `close_Gameplay_Screen`, `stop_Moving_Scenarios`, and `load_Show_Score_Screen`.
+
+    ```javascript
+    export { collisionFunction, checkPosition }
+    ```
+
+    **Exports:** `collisionFunction`, `checkPosition`
+  </Accordion>
+
+  <Accordion title="js/modules/Scenario.js — Parallax background">
+    Scrolls the background carousel to create a parallax effect. `startMovingScenarios` positions the wormhole elements between background panels and then starts a 10 ms interval that moves the carousel container 1.4 px to the left per tick, looping back to 0 when it reaches −9840 px. `stop_Moving_Scenarios` clears that interval when the game ends.
+
+    ```javascript
+    export { startMovingScenarios, stop_Moving_Scenarios }
+    ```
+
+    **Exports:** `startMovingScenarios`, `stop_Moving_Scenarios`
+  </Accordion>
+
+  <Accordion title="js/modules/music.js — Audio management">
+    Wraps Howler.js to provide background music playlists with smooth fade transitions and one-shot sound effects. `play_music(playList)` picks a random track (never repeating the previous one), fades it in over 5 seconds, and auto-advances to the next track every 30 seconds. `stop_music` halts playback and clears the timers. `play_Sound_Sprite(SFX)` fires a one-shot `Howl` for any sound effect path passed to it.
+
+    ```javascript
+    export { play_music, stop_music, play_Sound_Sprite }
+    ```
+
+    **Exports:** `play_music`, `stop_music`, `play_Sound_Sprite`
+  </Accordion>
+
+  <Accordion title="js/modules/game over screen.js — Game Over screen">
+    Displays the Game Over screen after a collision. It reads the current score from `gameplay_variables.score`, compares it against the value stored in `localStorage` under `"highScore"`, updates the record if needed, and renders both values. Three buttons let the player return home (`load_Home_Screen`), choose a new character (`load_Choose_Character_Screen`), or play again (`load_Gameplay_Screen`). A flip-out animation plays on the game-over card before the transition fires.
+
+    ```javascript
+    export { load_Show_Score_Screen }
+    ```
+
+    **Exports:** `load_Show_Score_Screen`
+  </Accordion>
+
+</AccordionGroup>
+
+## Module dependency map
+
+The table below shows which screen each module is called from, giving a quick overview of how control flows through the game.
+
+| Module | Called by |
+|--------|-----------|
+| `click anywhere.js` | `index.js` (boot) |
+| `start screen.js` | `click anywhere.js` |
+| `choose character screen.js` | `start screen.js` |
+| `gameplay screen.js` | `choose character screen.js`, `game over screen.js` |
+| `alien.js` | `gameplay screen.js` |
+| `clouds.js` | `gameplay screen.js` |
+| `collitions.js` | `gameplay screen.js` |
+| `Scenario.js` | `gameplay screen.js` |
+| `music.js` | all screen modules |
+| `game over screen.js` | `collitions.js` |
+| `agreggator.js` | all of the above |

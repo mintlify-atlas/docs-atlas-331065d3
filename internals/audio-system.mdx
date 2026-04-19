@@ -1,0 +1,195 @@
+---
+title: "Audio system: Howler.js integration and playlists"
+description: "Heroes Aren't Heroes manages background music and sound effects through Howler.js, with smooth fade transitions and per-screen track playlists."
+---
+
+All audio in Heroes Aren't Heroes flows through a single module — `js/modules/music.js` — which wraps [Howler.js](https://howlerjs.com/) to provide background music playlists with smooth crossfades and a simple one-shot API for sound effects. Every screen module calls `play_music` or `play_Sound_Sprite` from the aggregator; no screen ever touches Howler directly.
+
+## Howler.js setup
+
+`music.js` imports the `Howl` and `Howler` classes from the `howler` package, which Rollup resolves from `node_modules` at build time.
+
+```javascript
+import { Howler, Howl } from "howler";
+```
+
+`Howl` is used to create each individual audio instance (both music tracks and SFX). `Howler` is imported but available for global volume control if needed.
+
+## Internal state
+
+The module keeps all mutable audio state in a single object:
+
+```javascript
+const music_variables = {
+    theme: 0,           // current background Howl instance
+    firstTime: true,    // guards against repeat-track logic on first play
+    previous_music: null, // path of the last played track
+    themeInterval: 0,   // setInterval handle for track auto-advance
+    themeTimeOut: 0,    // setTimeout handle for fade-out trigger
+    spriteSFX: 0        // current SFX Howl instance
+}
+```
+
+## Core functions
+
+### `play_music(playList)`
+
+Accepts an array of audio file paths and starts the background music loop for the current screen. It randomly selects a track, plays it, and automatically advances to the next track after 30 seconds.
+
+```javascript
+const play_music = (playList) => {
+
+    clearInterval(music_variables.themeInterval);
+    let playNext;
+
+    music_variables.theme = new Howl({
+        src: [
+            (playNext = chooseNextMusic(playList))
+        ],
+    });
+
+    music_variables.previous_music = playNext;
+
+    music_variables.theme.play();
+    music_variables.theme.fade(0, 1, 5000)
+
+    music_variables.themeTimeOut = setTimeout(() => {
+        music_variables.theme.fade(1, 0, 5000);
+    }, timePlaying - 2500);
+
+    music_variables.themeInterval = setInterval(() => {
+        play_music(playList);
+    }, timePlaying);
+
+}
+```
+
+**How the no-repeat logic works:** `chooseNextMusic` picks a random track from the playlist. If `firstTime` is `false` and the chosen track matches `previous_music`, it re-rolls until it gets a different one. After selecting, it sets `firstTime = false` and saves the track path to `previous_music`.
+
+<Note>
+The fade-out starts at `timePlaying - 2500` ms (27.5 s into the 30 s window) so that the outgoing fade and the incoming fade overlap by 2.5 seconds, creating a smooth crossfade rather than a hard cut. The next track's 5-second fade-in then begins when the interval fires at the 30-second mark.
+</Note>
+
+### `stop_music()`
+
+Immediately stops the current track and cancels both the fade-out timeout and the auto-advance interval. Call this before transitioning between screens.
+
+```javascript
+const stop_music = () => {
+    music_variables.theme.stop();
+    clearTimeout(music_variables.themeTimeOut);
+    clearInterval(music_variables.themeInterval);
+}
+```
+
+### `play_Sound_Sprite(SFX)`
+
+Creates a one-shot `Howl` instance at full volume and plays it immediately. The function is fire-and-forget — it does not expose a handle for stopping the sound.
+
+```javascript
+const play_Sound_Sprite = (SFX) => {
+    music_variables.spriteSFX = new Howl({
+        src: SFX,
+        volume: 1
+    })
+    music_variables.spriteSFX.play();
+}
+```
+
+<Tip>
+Run the game through `npm start` (the `serve` package) rather than opening `index.html` directly in a browser. Serving over HTTP avoids browser restrictions on loading audio files from the local filesystem, which would silently prevent all sounds from playing.
+</Tip>
+
+## Per-screen playlists
+
+Each screen passes its own playlist array to `play_music`. The tracks are resolved relative to the HTML file at runtime.
+
+<AccordionGroup>
+
+  <Accordion title="Start / Home screen playlist">
+    Loaded in `js/modules/start screen.js` when `load_Home_Screen` is called.
+
+    ```javascript
+    const play_List_Home = [
+        "../../assets/Audio/Start Screen/Animal Crossing Main Theme.mp3",
+        "../../assets/Audio/Start Screen/Flower Garden Theme.mp3",
+        "../../assets/Audio/Start Screen/Jump Up, Super Star Theme.mp3",
+        "../../assets/Audio/Start Screen/Super Mario Bros Melee Theme.mp3"
+    ];
+    ```
+  </Accordion>
+
+  <Accordion title="Character select screen playlist">
+    Loaded in `js/modules/choose character screen.js` when `load_Choose_Character_Screen` is called.
+
+    ```javascript
+    const play_List_Choose_Character = [
+        "../../assets/Audio/Character Screen/Character Select Super Mario Bros Theme.mp3",
+        "../../assets/Audio/Character Screen/Crash Bandicoot Theme.mp3",
+        "../../assets/Audio/Character Screen/Super Smash Bros Brawl Theme.mp3"
+    ];
+    ```
+  </Accordion>
+
+  <Accordion title="Gameplay screen playlist">
+    Loaded in `js/modules/gameplay screen.js` when `load_Gameplay_Screen_Event` is called (and again in `game over screen.js` for the "Play Again" path).
+
+    ```javascript
+    const play_List_Gameplay = [
+        "../../assets/Audio/Gameplay Screen/Dr Mario Fever Theme.mp3",
+        "../../assets/Audio/Gameplay Screen/Gourmet Race Theme.mp3",
+        "../../assets/Audio/Gameplay Screen/Lost Woods Theme.mp3",
+        "../../assets/Audio/Gameplay Screen/Undertale OST 100 Theme.mp3"
+    ];
+    ```
+  </Accordion>
+
+  <Accordion title="Game Over screen playlist">
+    Loaded in `js/modules/game over screen.js` when `load_Show_Score_Screen` is called.
+
+    ```javascript
+    const play_List_Game_Over = [
+        "../../assets/Audio/Game Over Screen/Undertale OST 15 Theme.mp3",
+        "../../assets/Audio/Character Screen/Crash Bandicoot Theme.mp3",
+    ];
+    ```
+  </Accordion>
+
+</AccordionGroup>
+
+## Sound effects reference
+
+All SFX are played with `play_Sound_Sprite`. The table below lists every effect, the file it loads, and the context in which it fires.
+
+### Gameplay SFX
+
+| Event | File | Source module |
+|-------|------|---------------|
+| Player jumps (spacebar) | `SFX Audio/Jump SFX.mp3` | `gameplay screen.js` |
+| Alien collision (game over) | `SFX Audio/Smash v2 SFX.mp3` | `collitions.js` |
+| Cloud collision (game over) | `SFX Audio/Electricity SFX.mp3` | `collitions.js` |
+
+### UI SFX
+
+| Event | File | Source module |
+|-------|------|---------------|
+| Click the initial screen | `SFX Audio/Click v3 SFX.wav` | `start screen.js` |
+| Press key to confirm character and open character select | `SFX Audio/Select Character SFX.mp3` | `choose character screen.js` |
+| Press key to enter gameplay from character select | `SFX Audio/Select Character v2 SFX.mp3` | `gameplay screen.js`, `game over screen.js` |
+| Click a character portrait | `SFX Audio/Click SFX.mp3` | `choose character screen.js` |
+| Return to character select from game over | `SFX Audio/Select Character SFX.mp3` | `game over screen.js` |
+
+### Character voice clips
+
+When the player clicks a character portrait in the selection screen, the matching voice clip plays alongside the click SFX.
+
+| Character | File |
+|-----------|------|
+| Captain America | `SFX Audio/Character Voice/Captain America Voice.mp3` |
+| Loki | `SFX Audio/Character Voice/Loki Voice.mp3` |
+| Doctor Strange | `SFX Audio/Character Voice/Doctor Strange Voice.mp3` |
+| Spider-Man | `SFX Audio/Character Voice/Spider-Man Voice.mp3` |
+| Flash | `SFX Audio/Character Voice/Flash Voice.mp3` |
+| Iron Man | `SFX Audio/Character Voice/iron Man Voice.mp3` |
+
+All paths are relative to the `assets/Audio/` directory at the root of the project.

@@ -1,0 +1,56 @@
+---
+title: "Serve Heroes Aren't Heroes in your browser locally"
+description: "Start the local development server for Heroes Aren't Heroes and open the game in your browser. The npm start command uses the serve package."
+---
+
+Once you have cloned the repository and installed its dependencies, you can start the game with a single command. Running the game locally gives you the best audio experience because there is no network latency when loading sound resources.
+
+<Tip>
+  The online demo at [heroes_arent_heroes_game.surge.sh](https://heroes_arent_heroes_game.surge.sh/) may have a noticeable delay between actions and sound effects the first time you load it, because the browser needs to fetch audio resources over the network. Running locally eliminates that delay entirely.
+</Tip>
+
+<Steps>
+  <Step title="Start the local server">
+    From inside the `Heroes-Aren-t-Heroes` directory, run:
+
+    ```bash
+    npm start
+    ```
+
+    This executes the `serve` command defined in `package.json`, which starts a static file server for the project.
+  </Step>
+
+  <Step title="Open the game in your browser">
+    After the server starts, `serve` prints the local address to your terminal. It typically looks like this:
+
+    ```
+    INFO: Accepting connections at http://localhost:3000
+    ```
+
+    Open your browser and navigate to `http://localhost:3000`. The game loads immediately with no audio delay.
+  </Step>
+</Steps>
+
+## Optional development commands
+
+If you are modifying the game's source code, two additional scripts are available.
+
+### Build the JavaScript bundle
+
+```bash
+npm run build
+```
+
+This runs `rollup -c`, which bundles and minifies the JavaScript source files according to the Rollup configuration. Run this command after making changes to any JavaScript files.
+
+### Watch SCSS for changes
+
+```bash
+npm run watch
+```
+
+This runs `sass --watch ./css/styles.scss:./css/styles.css`, which automatically recompiles the stylesheet whenever you save a change to `styles.scss`. Keep this command running in a separate terminal while you edit styles.
+
+<Note>
+  You can also play Heroes Aren't Heroes without any local setup at the online demo: [heroes_arent_heroes_game.surge.sh](https://heroes_arent_heroes_game.surge.sh/). Keep in mind that audio may be delayed on first load due to network resource fetching.
+</Note>

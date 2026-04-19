@@ -1,97 +1,54 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Welcome to Heroes Aren't Heroes docs"
+description: "Documentation hub for Heroes Aren't Heroes: installation, controls, character roster, obstacle mechanics, and JavaScript module internals all in one place."
 ---
 
-## Setting up
+**Heroes Aren't Heroes** is a fast-paced, browser-based survival game where you pick a superhero or villain and fight to stay alive against a relentless alien and electrified clouds. The longer you survive, the harder it gets — the alien speeds up and your jumps must be timed perfectly.
 
-Get your documentation site up and running in minutes.
+The game is built entirely with vanilla JavaScript, SCSS, and HTML. It uses [Howler.js](https://howlerjs.com/) for audio management and [Rollup](https://rollupjs.org/) to bundle the source modules for production.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/getting-started/installation">
+    Clone the repo and install dependencies with npm
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Run locally" icon="play" href="/getting-started/running-locally">
+    Serve the game and open it in your browser
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Controls" icon="gamepad" href="/gameplay/controls">
+    Learn the keyboard controls to move and jump
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Characters" icon="user-astronaut" href="/gameplay/characters">
+    Meet all six playable heroes and villains
   </Card>
-</Columns>
+  <Card title="Obstacles & scoring" icon="star" href="/gameplay/obstacles-and-scoring">
+    Understand how the alien, clouds, and score work
+  </Card>
+  <Card title="Architecture" icon="code" href="/internals/architecture">
+    Explore how the game's JavaScript modules fit together
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Click anywhere to start">
+    The game opens with a splash prompt. Click anywhere on the screen to dismiss it and reach the main menu.
+  </Step>
+  <Step title="Choose your character">
+    On the character selection screen, hover over a hero to see their aura glow, then click to select. Each character has a unique voice clip. Press any key to confirm and enter gameplay.
+  </Step>
+  <Step title="Survive as long as possible">
+    Use the arrow keys to move left and right, and the spacebar to jump. Avoid colliding with the alien or the clouds — either collision ends the run.
+  </Step>
+  <Step title="See your score">
+    When the game ends, your final score is shown on the Game Over screen. You can return home, play again, or choose a different character.
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+<Note>
+  Heroes Aren't Heroes is designed for desktop browsers only. Touch devices are not supported.
+</Note>
 
-## Need inspiration?
+## Play online
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+You can try the game immediately without any setup at [heroes\_arent\_heroes\_game.surge.sh](https://heroes_arent_heroes_game.surge.sh/). For the best audio experience — no delay between action and sound — run the game locally.

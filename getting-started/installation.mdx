@@ -1,0 +1,68 @@
+---
+title: "Install Heroes Aren't Heroes on your machine"
+description: "Clone the Heroes Aren't Heroes repository from GitHub and install npm dependencies. Node.js and npm are the only prerequisites for local setup."
+---
+
+Heroes Aren't Heroes is a desktop browser game built with HTML, CSS, and JavaScript. Before you can run it locally, you need to clone the repository and install its dependencies using npm. The entire setup takes only a few minutes.
+
+<Warning>
+  Heroes Aren't Heroes does not support touch devices. You must run it on a desktop browser with a keyboard.
+</Warning>
+
+<Steps>
+  <Step title="Verify Node.js and npm are installed">
+    Heroes Aren't Heroes requires Node.js and npm. Run the following commands to check whether they are already installed on your machine:
+
+    <CodeGroup>
+
+    ```bash Check Node.js version
+    node -v
+    ```
+
+    ```bash Check npm version
+    npm -v
+    ```
+
+    </CodeGroup>
+
+    Each command should print a version number, for example `v18.17.0` or `10.2.4`. If you see a "command not found" error instead, you need to install Node.js and npm before continuing. Follow the [official installation guide](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm) to get them set up.
+  </Step>
+
+  <Step title="Clone the repository">
+    Clone the Heroes Aren't Heroes repository from GitHub:
+
+    ```bash
+    git clone https://github.com/Jordan0105/Heroes-Aren-t-Heroes.git
+    ```
+
+    This creates a new `Heroes-Aren-t-Heroes` directory in your current working directory containing all the project source files.
+  </Step>
+
+  <Step title="Enter the project directory">
+    Navigate into the cloned repository:
+
+    ```bash
+    cd Heroes-Aren-t-Heroes
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all required npm packages:
+
+    ```bash
+    npm install
+    ```
+
+    This installs the following packages as listed in `package.json`:
+
+    | Package | Type | Purpose |
+    |---|---|---|
+    | `howler` | dependency | Audio playback |
+    | `animate.css` | dependency | CSS animations |
+    | `rollup` | devDependency | JavaScript bundler |
+    | `sass` | devDependency | SCSS compiler |
+    | `serve` | devDependency | Local static file server |
+
+    Once the command completes, your environment is ready. Proceed to [Run Heroes Aren't Heroes locally](/getting-started/running-locally) to start the game.
+  </Step>
+</Steps>

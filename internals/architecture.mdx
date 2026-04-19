@@ -1,0 +1,115 @@
+---
+title: "Heroes Aren't Heroes game architecture overview"
+description: "Heroes Aren't Heroes uses a vanilla JavaScript ES module architecture with an aggregator pattern, Rollup bundling, and SCSS for styles."
+---
+
+Heroes Aren't Heroes is built entirely with vanilla JavaScript — no frameworks, no virtual DOM, no build-time abstractions beyond bundling. The project declares `"type": "module"` in `package.json`, which means every `.js` file is treated as an ES module by default. Rollup collects those modules at build time, applies Terser minification, and emits a single `bundle/bundle.min.js` file that the browser loads.
+
+## Entry point
+
+The application boots from `js/index.js`. It imports `clickAnywhere` from the aggregator, calls it immediately to mount the first screen, and exports a single shared state object used across modules.
+
+```javascript js/index.js
+import { clickAnywhere } from "./modules/agreggator.js";
+
+let timerStartContinue = {
+    timerStartContinue: null,
+    click: 0
+};
+
+clickAnywhere();
+
+export { timerStartContinue };
+```
+
+## Aggregator pattern
+
+All cross-module imports flow through a single file: `js/modules/agreggator.js`. Rather than importing directly from one module into another (which can create circular dependency cycles in ES modules), every module imports what it needs from the aggregator and the aggregator re-exports everything.
+
+```javascript js/modules/agreggator.js (excerpt)
+import { load_Choose_Character_Screen_Event, load_Choose_Character_Screen } from "./choose character screen.js"
+import { pulseStartText, close_Pulse_Start_Text } from "./click anywhere.js"
+import { play_music, stop_music, play_Sound_Sprite } from "./music.js"
+import { load_Home_Screen, close_Home_Screen } from "./start screen.js"
+// ...all other modules
+
+export { load_Choose_Character_Screen_Event }
+export { pulseStartText, close_Pulse_Start_Text, load_Gameplay_Screen }
+export { play_music, stop_music, play_Sound_Sprite, load_Choose_Character_Screen }
+// ...all other exports
+```
+
+<Note>
+The aggregator is the **only** place where cross-module imports are resolved. If you add a new module, import it in `agreggator.js` and re-export its public API from there.
+</Note>
+
+## Build tooling
+
+The project uses three build-time tools, each configured as an npm script.
+
+<CodeGroup>
+
+```json package.json scripts
+{
+  "scripts": {
+    "start": "serve",
+    "build": "rollup -c",
+    "watch": "sass --watch ./css/styles.scss:./css/styles.css"
+  }
+}
+```
+
+```bash Run locally
+npm run build   # bundle JS → bundle/bundle.min.js
+npm run watch   # compile SCSS → css/styles.css (watch mode)
+npm start       # serve the project at localhost:3000
+```
+
+</CodeGroup>
+
+| Tool | Purpose |
+|------|---------|
+| `rollup` | Bundles ES modules into `bundle/bundle.min.js` |
+| `@chiogen/rollup-plugin-terser` | Minifies the bundle |
+| `@rollup/plugin-node-resolve` | Resolves `node_modules` imports (e.g., `howler`) |
+| `@rollup/plugin-commonjs` | Converts CommonJS modules for Rollup |
+| `sass` | Compiles `css/styles.scss` to `css/styles.css` in watch mode |
+| `serve` | Serves the project locally for development |
+
+## Runtime dependencies
+
+The project ships with two runtime dependencies declared in `package.json`.
+
+```json package.json dependencies
+{
+  "dependencies": {
+    "animate.css": "^4.1.1",
+    "howler": "^2.2.3"
+  }
+}
+```
+
+- **`howler`** — Manages all background music and sound effects. Imported as `Howl` and `Howler` classes inside `js/modules/music.js`.
+- **`animate.css`** — Provides CSS animation utility classes applied to DOM elements at runtime (entrance, exit, and idle animations on screen transitions).
+
+## Game screen lifecycle
+
+The game progresses through five screens in order. Each screen is responsible for mounting itself, registering its event listeners, and calling the next screen's load function when the player moves on.
+
+<Steps>
+  <Step title="Click Anywhere screen">
+    `clickAnywhere()` is called from `js/index.js` on page load. It pulses the "Click Anywhere To Continue" text and registers a global `click` listener that fires `load_Home_Screen()`.
+  </Step>
+  <Step title="Start / Home screen">
+    `load_Home_Screen()` hides the click-anywhere overlay, starts the home-screen music playlist, plays the bouncing title animation, and registers a `keydown` listener for `load_Choose_Character_Screen_Event`.
+  </Step>
+  <Step title="Choose Character screen">
+    `load_Choose_Character_Screen()` displays the character grid with hover-aura and click handlers. Clicking a character portrait saves its image source and registers `load_Gameplay_Screen_Event` on `keydown`.
+  </Step>
+  <Step title="Gameplay screen">
+    `load_Gameplay_Screen()` starts the score timer, alien movement, parallax scrolling, cloud spawning, and collision detection. The player controls their character with the arrow keys and spacebar.
+  </Step>
+  <Step title="Game Over screen">
+    On collision, `close_Gameplay_Screen()` tears down all intervals and event listeners, then `load_Show_Score_Screen()` displays the current score and high score (persisted in `localStorage`). The player can return home, choose a new character, or play again.
+  </Step>
+</Steps>

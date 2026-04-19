@@ -1,0 +1,67 @@
+---
+title: "Obstacles, scoring, and difficulty in the game"
+description: "Understand how the alien, clouds, score counter, and progressive difficulty scaling work in Heroes Aren't Heroes to maximize your survival time."
+---
+
+Heroes Aren't Heroes has two obstacles — a bouncing alien and electrified clouds — plus a score that climbs the longer you survive. As your score increases, the alien moves faster and your jump speed changes, making the game progressively harder. Your goal is to stay alive as long as possible by jumping over the alien and avoiding the clouds.
+
+## Score
+
+The score counter increments by 1 every 100 milliseconds via a `setInterval` call in `gameplay screen.js`. That works out to **10 points per second** of survival. The counter resets to 0 at the start of each run.
+
+## The alien
+
+The alien starts at `left: 1320px` on the right side of the screen and immediately begins moving left across the screen. When it reaches the left boundary (`position <= 0`), it reverses and moves right. When it reaches the right boundary (`position >= 1200`), it reverses again. This bounce continues for the entire run.
+
+The alien's speed begins at **1** and increases at specific score milestones. Your jump speed (the interval delay for the jump animation) also changes at several milestones — a lower `jumpSpeed` value means the interval fires more often, making you jump faster.
+
+### Speed scaling milestones
+
+| Score | Alien speed | Jump speed (`jumpSpeed`) |
+|-------|-------------|--------------------------|
+| 0     | 1           | 10 (default)             |
+| 100   | 1.5         | 10                       |
+| 200   | 2.5         | 10                       |
+| 300   | 3.5         | 7                        |
+| 400   | 4.5         | 6                        |
+| 500   | 6           | 5                        |
+| 600   | 6           | 4                        |
+| 1000  | 9           | 3                        |
+
+<Tip>
+Jump over the alien to avoid it. The collision check only triggers a game over if your character's `top` position is **325px or greater**, meaning you are on or near the ground. If you are airborne when the alien passes beneath you, no collision is registered.
+</Tip>
+
+<Note>
+At score 300 and above your character jumps noticeably faster thanks to the lower `jumpSpeed` interval value. This can make controlling the timing of your jumps feel different — practice a few runs to adjust to the quicker arc before attempting high-score runs.
+</Note>
+
+## Clouds
+
+A new electrified cloud spawns every **1000ms** via a `setInterval` in `gameplay screen.js`, as long as no cloud is currently on screen. Each cloud spawns at `left: 1300px` and moves left at 3px per interval tick (every 10ms). The cloud's vertical position is randomized from a set of fixed heights — between 50px and 120px from the top — so it appears at a different height each time.
+
+When the cloud exits the left edge of the screen (`left: -230px`), it is removed from the DOM and a new one can spawn.
+
+Contact with a cloud plays the electricity SFX and ends your run immediately, regardless of your vertical position. Unlike the alien, the cloud collision check does not require you to be on the ground — touching a cloud at any height triggers a game over.
+
+## Collision detection
+
+The game checks for hitbox overlap every **1ms** using `setInterval(watchPosition, 1)`. It computes the horizontal overlap of the character hitbox against both the alien hitbox and the cloud hitbox on every tick.
+
+- **Alien collision:** only fatal when `characterDiv.top >= 325` (on the ground). Jump to survive.
+- **Cloud collision:** fatal at any height. Dodge by not being in the cloud's horizontal path when it crosses your position.
+
+## Game over
+
+When a fatal collision occurs, the game:
+
+1. Plays the smash SFX (alien collision) or electricity SFX (cloud collision).
+2. Clears all active intervals (score timer, cloud spawn timer, cloud movement, alien movement, collision checker).
+3. Hides the gameplay screen.
+4. Shows the score screen with your final score, your all-time high score (stored in `localStorage`), and three options:
+
+| Option | Action |
+|--------|--------|
+| Home | Returns to the home screen |
+| Play Again | Restarts immediately with the same character |
+| Choose Character | Returns to character selection |

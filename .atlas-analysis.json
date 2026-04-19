@@ -1,0 +1,55 @@
+{
+  "projectType": "frontend",
+  "projectName": "Heroes Aren't Heroes",
+  "projectDescription": "A browser-based 2D side-scrolling survival game where players choose a superhero or villain character and dodge an alien and clouds for as long as possible using arrow keys and spacebar.",
+  "theme": "almond",
+  "primaryColor": "#242b2c",
+  "lightColor": "#6a6a6d",
+  "darkColor": "#ebeaea",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "getting-started/installation", "getting-started/running-locally"]
+          },
+          {
+            "group": "How to Play",
+            "pages": ["gameplay/controls", "gameplay/characters", "gameplay/obstacles-and-scoring"]
+          },
+          {
+            "group": "Project Internals",
+            "pages": ["internals/architecture", "internals/modules", "internals/audio-system"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "6 selectable superhero/villain characters (Captain America, Loki, Doctor Strange, Spider-Man, Flash, Iron Man)",
+    "Progressive difficulty — alien speed and jump speed scale with score",
+    "Smooth background music transitions using Howler.js with per-screen playlists",
+    "Animated character aura effect on the character selection screen",
+    "8 scrolling scenario backgrounds with wormhole transitions",
+    "Dynamic cloud obstacle system generated at runtime",
+    "Pixel-accurate hitbox-based collision detection for alien and clouds",
+    "Bundled with Rollup and compiled SCSS styles"
+  ],
+  "publicApiSurface": [
+    "clickAnywhere() — entry point that wires up the initial click-to-continue screen",
+    "load_Choose_Character_Screen() — displays the character selection UI with music",
+    "load_Gameplay_Screen() — starts the gameplay loop, scoring timer, and event listeners",
+    "close_Gameplay_Screen() — tears down gameplay state and clears all intervals",
+    "alien_Start_Moving_Function() — begins alien movement with dynamic speed scaling",
+    "create_Cloud_Function() — spawns a cloud obstacle at a random position",
+    "collisionFunction() — starts the 1ms collision detection interval",
+    "play_music(playList) — plays a random track from a playlist with fade transitions",
+    "stop_music() — stops current background track and clears timers",
+    "play_Sound_Sprite(SFX) — plays a one-shot sound effect via Howler",
+    "load_Show_Score_Screen() — displays the game-over screen with final score",
+    "startMovingScenarios() — starts the parallax scenario background scroll",
+    "stop_Moving_Scenarios() — halts the scenario scroll"
+  ]
+}
